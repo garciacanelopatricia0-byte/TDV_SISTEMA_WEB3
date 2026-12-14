@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fotochecks de demostración · TDV Connect</title>
+<style>
+  body{font-family:"Segoe UI",system-ui,sans-serif;background:#eef2f7;color:#142b49;margin:0;padding:2rem}
+  h1{font-size:1.3rem;margin:0 0 .3rem} p.n{color:#5b6b82;font-size:.85rem;margin:0 0 1.5rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.2rem}
+  .fc{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 6px 18px #142b4920;width:250px}
+  .fc .top{background:linear-gradient(135deg,#142b49,#245071);color:#fff;padding:.7rem .9rem;display:flex;align-items:center;gap:.5rem}
+  .fc .top img{width:26px} .fc .top b{font-size:.85rem} .fc .top b span{color:#ee6a2c}
+  .fc .cuerpo{display:flex;gap:.8rem;padding:.9rem}
+  .foto{width:62px;height:76px;border-radius:8px;background:#dceaf6;display:grid;place-items:center;font-weight:700;font-size:1.3rem;color:#245071}
+  .dat{font-size:.78rem;line-height:1.45} .dat strong{font-size:.92rem;display:block}
+  .perfil{display:inline-block;margin-top:.2rem;padding:.05rem .45rem;border-radius:6px;background:#ee6a2c;color:#fff;font-size:.65rem;font-weight:700}
+  .barras{padding:0 .6rem .7rem;text-align:center} .barras img{width:100%;height:auto} .barras code{font-size:.75rem;letter-spacing:.15em}
+  .ped{background:#fff;border-radius:12px;padding:.7rem;text-align:center;box-shadow:0 6px 18px #142b4915}
+  .ped img{width:100%} .ped code{font-size:.75rem}
+  h2{font-size:1rem;margin:2rem 0 .8rem}
+  @media print{body{background:#fff;padding:0}.n{display:none}}
+</style>
+</head>
+<body>
+<h1>Fotochecks de demostración</h1>
+<p class="n">Datos simulados del reto. Escanéalos con un lector USB o con la cámara de otro dispositivo en la pantalla de acceso.
+  Usuario y contraseña de respaldo: el usuario indicado y la contraseña <b>Tdv#2026</b>. Desactiva esta página con <code>TDV_DEMO=false</code>.</p>
+<div class="grid">
+  <div class="fc" th:each="t : ${trabajadores}">
+    <div class="top"><img th:src="@{/img/logo.svg}" alt=""><b>TDV <span>CONNECT</span></b></div>
+    <div class="cuerpo">
+      <div class="foto" th:text="${#strings.substring(t.nombre,0,1)}">C</div>
+      <div class="dat"><strong th:text="${t.nombre}">Nombre</strong>
+        <span th:text="${t.area}">Área</span><br>Usuario: <span th:text="${t.usuario}">u</span><br>
+        <span class="perfil" th:text="${t.perfil}">OPERARIO</span></div>
+    </div>
+    <div class="barras"><img th:src="@{'/fotocheck/' + ${t.codigo} + '.png'}" th:alt="${'Código ' + t.codigo}"><br><code th:text="${t.codigo}">TDV</code></div>
+  </div>
+</div>
+<h2>Hojas de pedido (para el módulo Seguimiento)</h2>
+<div class="grid">
+  <div class="ped" th:each="p : ${pedidos}"><img th:src="@{'/fotocheck/' + ${p} + '.png'}" th:alt="${p}"><br><code th:text="${p}">PED</code></div>
+</div>
+</body>
+</html>

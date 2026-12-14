@@ -1,0 +1,48 @@
+== TDV Connect · pruebas de integración (2026-12-14 20:04:15) ==
+I01 Login por fotocheck válido (TDV-000102, lector de código de barras)
+  ✔ redirige a /app
+I02 Portal y API con la sesión del fotocheck
+  ✔ el portal muestra a María Huamán
+  ✔ Mis órdenes: 8 pedidos en Costura
+  ✔ RNF02: el operario no ve el cliente
+  ✔ Seguimiento con línea de tiempo (9 etapas)
+  ✔ Procedimientos con fuente y versión
+  ✔ Asistente responde con procedimiento oficial (RF01/RF04)
+  ✔ Asistente sin sustento deriva al responsable (RN02/RF05)
+  ✔ Incidencia registrada y derivada: "responsable":"Jefe de Tintorería"
+  ✔ Pedido inexistente rechazado por la BD (400)
+  ✔ POST sin token CSRF rechazado (403)
+I03 Cerrar sesión
+  ✔ logout redirige a /login?logout
+  ✔ tras salir la API responde 401
+I04 Login con usuario y contraseña
+  ✔ rtasayco ingresa
+  ✔ SUPERVISOR sí ve el cliente
+  ✔ contraseña incorrecta rechazada
+I05 Fotocheck inexistente y bloqueo por intentos
+  ✔ fotocheck inexistente rechazado
+  ✔ tras 5 fallos, lcahua queda bloqueado 15 min aunque use la clave correcta
+I05b Trabajador sin correo ni usuario entra solo con su fotocheck
+  ✔ TDV-000104 (Pedro Mendoza, sin correo) ingresa por cámara
+  ✔ sus módulos responden
+I06 Auditoría en MySQL
++-----------+--------------+----------+-----------+------------------------------------------+-----------+
+| id_acceso | codigo_leido | metodo   | resultado | motivo                                   | ip        |
++-----------+--------------+----------+-----------+------------------------------------------+-----------+
+|        62 | TDV-000104   | CAMARA   | ACEPTADO  |                                          | 127.0.0.1 |
+|        61 | lcahua       | PASSWORD | RECHAZADO | Demasiados intentos fallidos. Espera 15  | 127.0.0.1 |
+|        60 | lcahua       | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        59 | lcahua       | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        58 | lcahua       | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        57 | lcahua       | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        56 | lcahua       | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        55 | TDV-999999   | CAMARA   | RECHAZADO | Fotocheck no registrado. Acude a Recurso | 127.0.0.1 |
+|        54 | rtasayco     | PASSWORD | RECHAZADO | Usuario o contraseña incorrectos         | 127.0.0.1 |
+|        53 | TDV-000201   | PASSWORD | ACEPTADO  |                                          | 127.0.0.1 |
+|        52 | TDV-000102   | LECTOR   | SALIDA    |                                          | 127.0.0.1 |
+|        51 | TDV-000102   | LECTOR   | ACEPTADO  |                                          | 127.0.0.1 |
++-----------+--------------+----------+-----------+------------------------------------------+-----------+
+  ✔ 12 accesos auditados con origen SPRING_BOOT
+  ✔ cadena SHA-256 de auditoría: 893	INTEGRA	NULL
+  ✔ svc_springboot no puede leer tablas directamente (mínimo privilegio)
+== Resultado: 23 correctas, 0 fallidas ==

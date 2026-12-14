@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TDV Connect · Acceso</title>
+<link rel="icon" th:href="@{/img/logo.svg}" type="image/svg+xml">
+<style>
+  :root{
+    --lamp:#ee6a2c;            /* color que ilumina la prenda */
+    --lamp-soft:rgba(238,106,44,.18);
+    --on-lamp:#1a0f08;         /* texto sobre el color elegido */
+    --on:0;                    /* 0 = vitrina apagada, 1 = encendida */
+    --bg:#08111e;
+    --card:#0e1b2e;
+    --line:#1d3250;
+    --text:#e8eef6;
+    --muted:#8396ae;
+    --navy:#142b49;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--text);background:var(--bg);overflow-x:hidden}
+
+  .scene{
+    position:relative;min-height:100vh;
+    display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:2rem;padding:2rem 6vw;
+    background:
+      radial-gradient(ellipse 50% 62% at 28% 52%, color-mix(in srgb,var(--lamp) calc(var(--on)*24%),transparent), transparent 70%),
+      radial-gradient(ellipse at 50% 0%, #10223b, var(--bg) 70%);
+    transition:background .6s ease;
+  }
+  .scene::after{content:"";position:absolute;left:0;right:0;top:79%;height:1px;
+    background:linear-gradient(90deg,transparent,#1b2f4b 20%,#1b2f4b 80%,transparent)}
+
+  /* ---------- VITRINA CON PRENDA ---------- */
+  .stage{position:relative;justify-self:center;width:min(360px,80vw);z-index:1}
+  .stage svg{width:100%;height:auto;display:block;overflow:visible}
+  .beam{opacity:var(--on);transition:opacity .35s ease;mix-blend-mode:screen}
+  .spot-lens{transition:fill .3s, filter .3s}
+  body.is-on .spot-lens{filter:drop-shadow(0 0 10px var(--lamp)) drop-shadow(0 0 24px var(--lamp))}
+
+  .swing{transform-origin:180px 74px;transform-box:view-box}
+  .swing.mover{animation:swing 1.6s cubic-bezier(.3,.6,.4,1)}
+  @keyframes swing{0%{transform:rotate(0)}15%{transform:rotate(7deg)}35%{transform:rotate(-5deg)}55%{transform:rotate(3deg)}75%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}
+  .stage:hover .swing:not(.mover){animation:sway 3s ease-in-out infinite}
+  @keyframes sway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+
+  .fabric{fill:color-mix(in srgb,var(--lamp) calc(30% + var(--on)*70%), #1a2536);transition:fill .5s ease}
+  .fabric-dark{fill:color-mix(in srgb,var(--lamp) calc(22% + var(--on)*50%), #0b111b);transition:fill .5s ease}
+  .prenda{transition:filter .5s ease}
+  body.is-on .prenda{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--lamp) 70%,transparent))}
+  .reflejo{opacity:calc(.06 + var(--on)*.22);transition:opacity .5s}
+  .piso{opacity:calc(.15 + var(--on)*.85);transition:opacity .5s}
+  .tipo{display:none}
+  .tipo.visible{display:inline}
+
+  .tag{cursor:grab;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+  .tag.pulled{transform:translateY(14px)}
+  .tag:focus{outline:none}
+  .tag:focus-visible rect{stroke:#fff;stroke-width:2}
+
+  .hint{position:absolute;left:50%;bottom:-1.4rem;transform:translateX(-50%);font-size:.78rem;color:var(--muted);white-space:nowrap;transition:opacity .4s}
+  body.is-on .hint{opacity:0}
+
+  .controles{position:absolute;left:50%;bottom:-6.6rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.5rem}
+  .palette,.tipos{display:flex;gap:.55rem;padding:.45rem .6rem;border-radius:999px;background:#0d1a2bcc;border:1px solid var(--line)}
+  .swatch{width:22px;height:22px;border-radius:50%;border:2px solid transparent;background:var(--c);cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
+  .swatch:hover{transform:scale(1.15)}
+  .swatch[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 10px var(--c)}
+  .swatch.custom{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+  .swatch.custom input{position:absolute;inset:0;opacity:0;cursor:pointer}
+  .tipos button{background:none;border:none;color:var(--muted);font:inherit;font-size:.72rem;padding:.15rem .55rem;border-radius:999px;cursor:pointer}
+  .tipos button[aria-pressed="true"]{background:var(--lamp);color:var(--on-lamp);font-weight:700}
+  .nombre-color{font-size:.7rem;color:var(--muted);letter-spacing:.06em}
+
+  /* ---------- TARJETA ---------- */
+  .card{
+    justify-self:center;width:min(390px,92vw);
+    background:linear-gradient(180deg,#12233a,var(--card));
+    border:1px solid var(--line);border-radius:18px;padding:1.6rem 1.6rem 1.3rem;
+    box-shadow:0 30px 60px -20px #000,0 0 calc(var(--on)*60px) -10px var(--lamp);
+    opacity:calc(.55 + var(--on)*.45);filter:saturate(calc(.4 + var(--on)*.6));
+    transition:opacity .6s,box-shadow .6s,filter .6s;position:relative;z-index:1;
+  }
+  .card:focus-within{opacity:1;filter:none}
+  .brand{display:flex;justify-content:space-between;align-items:center}
+  .logo{display:flex;align-items:center;gap:.55rem}
+  .logo img{width:30px;height:30px}
+  .logo b{font-size:.95rem;letter-spacing:.04em}
+  .logo b span{color:var(--lamp);transition:color .4s}
+  .logo small{display:block;font-size:.62rem;color:var(--muted);letter-spacing:.05em}
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);opacity:calc(.3 + var(--on)*.7)}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:2rem;margin:.9rem 0 .2rem}
+  .sub{color:var(--muted);font-size:.85rem;margin-bottom:1rem}
+
+  .alerta{border-radius:10px;padding:.6rem .75rem;font-size:.8rem;margin-bottom:.9rem;display:flex;gap:.5rem}
+  .alerta.error{background:#3a1218;border:1px solid #7a2630;color:#ffb3b8}
+  .alerta.ok{background:#0f2e22;border:1px solid #1f6b4b;color:#9ff0c8}
+
+  .tabs{display:flex;gap:1.2rem;border-bottom:1px solid var(--line);margin-bottom:1.1rem}
+  .tab{background:none;border:none;color:var(--muted);font:inherit;font-size:.85rem;padding:.5rem 0;cursor:pointer;position:relative}
+  .tab[aria-selected="true"]{color:var(--text)}
+  .tab[aria-selected="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--lamp)}
+
+  form{display:none;flex-direction:column;gap:.85rem}
+  form.active{display:flex}
+  label{font-size:.78rem;font-weight:600;display:flex;justify-content:space-between}
+  label a{color:var(--lamp);text-decoration:none;font-weight:500}
+  .field{position:relative}
+  .field input{width:100%;padding:.7rem .8rem .7rem 2.2rem;border-radius:10px;background:#08111e;border:1px solid var(--line);color:var(--text);font:inherit;font-size:.85rem;transition:border-color .2s,box-shadow .2s}
+  .field input:focus{outline:none;border-color:var(--lamp);box-shadow:0 0 0 3px var(--lamp-soft)}
+  .field input.invalid{border-color:#e5484d}
+  .field .ico{position:absolute;left:.75rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.8rem;pointer-events:none}
+  .field .eye{position:absolute;right:.6rem;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem}
+  #fc-code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;font-size:1rem}
+  .err{color:#ff8a8d;font-size:.72rem;min-height:.9rem;margin-top:.2rem}
+
+  /* Lector: fotocheck animado */
+  .lector{display:flex;gap:.8rem;align-items:center;padding:.75rem;border:1px dashed var(--line);border-radius:12px;background:#0a1626}
+  .badge{position:relative;width:74px;height:50px;border-radius:7px;background:#f4f6fa;flex:none;overflow:hidden;box-shadow:0 4px 12px #0008}
+  .badge::before{content:"";position:absolute;left:6px;top:6px;width:16px;height:20px;border-radius:3px;background:#c9d3e0}
+  .badge::after{content:"";position:absolute;left:26px;top:8px;width:40px;height:4px;border-radius:2px;background:var(--navy);box-shadow:0 7px 0 -1px #b7cde1}
+  .barras{position:absolute;left:6px;right:6px;bottom:6px;height:14px;
+    background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 3px,#111 3px 4px,transparent 4px 6px,#111 6px 9px,transparent 9px 10px)}
+  .laser{position:absolute;left:0;right:0;height:2px;background:#ff3b3b;box-shadow:0 0 6px #ff3b3b;top:30%;animation:laser 1.6s ease-in-out infinite alternate}
+  @keyframes laser{from{top:8%}to{top:92%}}
+  .lector p{font-size:.78rem;color:var(--muted);line-height:1.35}
+  .lector p b{color:var(--text)}
+  .lector.leyendo{border-color:var(--lamp);box-shadow:0 0 0 3px var(--lamp-soft)}
+
+  .btn{margin-top:.1rem;padding:.8rem;border:none;border-radius:10px;cursor:pointer;background:var(--lamp);color:var(--on-lamp);font:inherit;font-weight:700;font-size:.9rem;transition:transform .1s,filter .2s,background .4s}
+  .btn:hover{filter:brightness(1.08)}
+  .btn:active{transform:scale(.98)}
+  .btn[disabled]{opacity:.7;cursor:progress}
+  .btn-sec{padding:.65rem;border-radius:10px;background:#08111e;border:1px solid var(--line);color:var(--text);cursor:pointer;font:inherit;font-size:.82rem}
+  .btn-sec:hover{border-color:var(--lamp)}
+  .divider{display:flex;align-items:center;gap:.6rem;color:var(--muted);font-size:.68rem;letter-spacing:.12em;margin:.2rem 0}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+  .pie{margin-top:1rem;font-size:.72rem;color:var(--muted);text-align:center}
+  .pie a{color:var(--lamp)}
+  .toast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,300%);opacity:0;background:#12233a;border:1px solid var(--lamp);color:var(--text);padding:.7rem 1.1rem;border-radius:10px;font-size:.85rem;transition:transform .35s,opacity .35s;z-index:5}
+  .toast.show{transform:translate(-50%,0);opacity:1}
+
+  @media (max-width:860px){
+    .scene{grid-template-columns:1fr;padding-top:2rem;gap:7rem}
+    .scene::after{display:none}
+    .stage{width:min(260px,70vw)}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main class="scene">
+  <!-- ================= VITRINA: PRENDA ILUMINADA ================= -->
+  <div class="stage">
+    <svg viewBox="0 0 360 470" aria-label="Prenda en un colgador iluminada por un reflector">
+      <defs>
+        <linearGradient id="beamGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style="stop-color:var(--lamp)" stop-opacity=".7"/>
+          <stop offset="1" style="stop-color:var(--lamp)" stop-opacity="0"/>
+        </linearGradient>
+        <radialGradient id="poolGrad">
+          <stop offset="0" style="stop-color:var(--lamp)" stop-opacity=".6"/>
+          <stop offset="1" style="stop-color:var(--lamp)" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="pliegues" x1="0" x2="1">
+          <stop offset="0" stop-color="#000" stop-opacity=".35"/>
+          <stop offset=".25" stop-color="#000" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity=".10"/>
+          <stop offset=".75" stop-color="#000" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".35"/>
+        </linearGradient>
+        <linearGradient id="metal" x1="0" x2="1">
+          <stop offset="0" stop-color="#2b3647"/><stop offset=".5" stop-color="#56657a"/><stop offset="1" stop-color="#1e2633"/>
+        </linearGradient>
+        <linearGradient id="fadeRef" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="maskRef"><rect x="0" y="380" width="360" height="200" fill="url(#fadeRef)"/></mask>
+
+        <!-- Prenda (se reutiliza para el reflejo en el piso) -->
+        <g id="prenda">
+          <!-- barra del colgador (detrás de la prenda) -->
+          <path d="M180 100 L108 140 Q102 145 112 146 L248 146 Q258 145 252 140 Z" fill="none" stroke="url(#metal)" stroke-width="5" stroke-linejoin="round"/>
+
+          <!-- POLO -->
+          <g class="tipo" data-tipo="polo">
+            <path class="fabric" d="M155 128 Q180 146 205 128 L250 140 L290 208 L264 226 L238 192 L240 372 Q180 380 120 372 L122 192 L96 226 L70 208 L110 140 Z"/>
+            <path d="M155 128 Q180 146 205 128 L250 140 L290 208 L264 226 L238 192 L240 372 Q180 380 120 372 L122 192 L96 226 L70 208 L110 140 Z" fill="url(#pliegues)"/>
+            <path class="fabric-dark" d="M73 203 L93 220 L96 226 L70 208 Z M287 203 L267 220 L264 226 L290 208 Z"/>
+            <path class="fabric-dark" d="M120 360 Q180 368 240 360 L240 372 Q180 380 120 372 Z"/>
+            <path class="fabric-dark" d="M150 126 L180 150 L166 164 L146 132 Z M210 126 L180 150 L194 164 L214 132 Z"/>
+            <rect class="fabric-dark" x="175" y="148" width="10" height="48" rx="2"/>
+            <circle cx="180" cy="160" r="2.6" fill="#f3efe6" opacity=".85"/><circle cx="180" cy="178" r="2.6" fill="#f3efe6" opacity=".85"/>
+          </g>
+
+          <!-- CAMISETA -->
+          <g class="tipo" data-tipo="camiseta">
+            <path class="fabric" d="M154 128 Q180 156 206 128 L250 140 L286 196 L262 214 L238 190 L240 372 Q180 380 120 372 L122 190 L98 214 L74 196 L110 140 Z"/>
+            <path d="M154 128 Q180 156 206 128 L250 140 L286 196 L262 214 L238 190 L240 372 Q180 380 120 372 L122 190 L98 214 L74 196 L110 140 Z" fill="url(#pliegues)"/>
+            <path class="fabric-dark" d="M154 128 Q180 156 206 128 L210 131 Q180 164 150 131 Z"/>
+            <path class="fabric-dark" d="M120 362 Q180 370 240 362 L240 372 Q180 380 120 372 Z"/>
+          </g>
+
+          <!-- POLERA (sudadera con capucha) -->
+          <g class="tipo" data-tipo="polera">
+            <path class="fabric-dark" d="M146 134 Q148 92 180 90 Q212 92 214 134 Q180 120 146 134 Z"/>
+            <path class="fabric" d="M156 130 Q180 150 204 130 L250 142 Q282 200 294 320 L270 326 L244 220 L246 372 Q180 382 114 372 L116 220 L90 326 L66 320 Q78 200 110 142 Z"/>
+            <path d="M156 130 Q180 150 204 130 L250 142 Q282 200 294 320 L270 326 L244 220 L246 372 Q180 382 114 372 L116 220 L90 326 L66 320 Q78 200 110 142 Z" fill="url(#pliegues)"/>
+            <path class="fabric-dark" d="M66 320 L90 326 L88 340 L64 334 Z M294 320 L270 326 L272 340 L296 334 Z"/>
+            <path class="fabric-dark" d="M114 356 Q180 366 246 356 L246 372 Q180 382 114 372 Z"/>
+            <path class="fabric-dark" d="M140 290 L220 290 L232 340 L128 340 Z" opacity=".8"/>
+            <path d="M170 140 L168 190 M190 140 L192 190" stroke="#f3efe6" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+          </g>
+
+          <!-- etiqueta de marca en el cuello -->
+          <rect x="172" y="130" width="16" height="7" rx="1.5" fill="#f3efe6" opacity=".9"/>
+          <!-- gancho del colgador (delante del cuello) -->
+          <path d="M180 132 L180 96 Q180 74 196 74 Q208 75 208 88" fill="none" stroke="url(#metal)" stroke-width="5" stroke-linecap="round"/>
+        </g>
+      </defs>
+
+      <!-- riel y reflector -->
+      <rect x="100" y="6" width="160" height="6" rx="3" fill="#1f2a3a"/>
+      <rect x="168" y="10" width="24" height="16" rx="3" fill="#263448"/>
+      <path d="M164 24 L196 24 L200 44 L160 44 Z" fill="#2d3c52" stroke="#3b4d66" stroke-width="1.5"/>
+      <ellipse class="spot-lens" id="lens" cx="180" cy="45" rx="18" ry="4" fill="#3a4659"/>
+
+      <!-- haz de luz y charco en el piso -->
+      <polygon class="beam" points="164,46 196,46 320,420 40,420" fill="url(#beamGrad)"/>
+      <ellipse class="piso" cx="180" cy="396" rx="130" ry="16" fill="url(#poolGrad)"/>
+
+      <!-- reflejo de la prenda en el piso brillante -->
+      <g class="reflejo" mask="url(#maskRef)">
+        <use href="#prenda" transform="translate(0 772) scale(1 -1)"/>
+      </g>
+
+      <!-- prenda que se balancea -->
+      <g class="swing" id="swing">
+        <g class="prenda"><use href="#prenda"/></g>
+        <!-- etiqueta colgante = interruptor del reflector -->
+        <g class="tag" id="tag" tabindex="0" role="switch" aria-checked="false" aria-label="Encender o apagar el reflector">
+          <line x1="232" y1="300" x2="258" y2="330" stroke="#c9d3e0" stroke-width="1.5"/>
+          <g transform="rotate(-12 262 352)">
+            <rect x="248" y="328" width="30" height="44" rx="4" fill="#f3efe6" stroke="#9fb0c6" stroke-width="1"/>
+            <circle cx="263" cy="336" r="3" fill="#0e1b2e"/>
+            <text x="263" y="354" text-anchor="middle" font-size="9" font-weight="700" fill="#142b49" font-family="Segoe UI, sans-serif">TDV</text>
+            <rect x="253" y="359" width="20" height="5" rx="1" style="fill:var(--lamp)"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+
+    <p class="hint">Jala la etiqueta (o presiona Espacio) para encender la vitrina</p>
+
+    <div class="controles">
+      <div class="palette" role="group" aria-label="Color de la prenda">
+        <button type="button" class="swatch" style="--c:#ee6a2c" data-color="#ee6a2c" data-nombre="Naranja TDV" aria-pressed="true" title="Naranja TDV"></button>
+        <button type="button" class="swatch" style="--c:#24c4e8" data-color="#24c4e8" data-nombre="Celeste TDV" aria-pressed="false" title="Celeste TDV"></button>
+        <button type="button" class="swatch" style="--c:#f3efe6" data-color="#f3efe6" data-nombre="Algodón crudo" aria-pressed="false" title="Algodón crudo"></button>
+        <button type="button" class="swatch" style="--c:#4ade80" data-color="#4ade80" data-nombre="Verde menta" aria-pressed="false" title="Verde menta"></button>
+        <button type="button" class="swatch" style="--c:#f0509a" data-color="#f0509a" data-nombre="Fucsia" aria-pressed="false" title="Fucsia"></button>
+        <button type="button" class="swatch" style="--c:#6c7fd8" data-color="#6c7fd8" data-nombre="Índigo denim" aria-pressed="false" title="Índigo denim"></button>
+        <label class="swatch custom" title="Color personalizado"><input type="color" id="customColor" value="#c81e3a" aria-label="Elegir color personalizado"></label>
+      </div>
+      <div class="tipos" role="group" aria-label="Tipo de prenda">
+        <button type="button" data-tipo="polo" aria-pressed="true">Polo</button>
+        <button type="button" data-tipo="camiseta" aria-pressed="false">Camiseta</button>
+        <button type="button" data-tipo="polera" aria-pressed="false">Polera</button>
+      </div>
+      <span class="nombre-color" id="nombreColor">Naranja TDV</span>
+    </div>
+  </div>
+
+  <!-- ================= TARJETA DE ACCESO ================= -->
+  <section class="card" aria-labelledby="title">
+    <div class="brand">
+      <div class="logo"><img th:src="@{/img/logo.svg}" alt=""><div><b>TDV <span>CONNECT</span></b><small>Portal del operario</small></div></div>
+      <span class="dot"></span>
+    </div>
+    <h1 id="title">Bienvenido</h1>
+    <p class="sub" id="subtitle">Ingresa con tu fotocheck para ir a tu espacio de trabajo</p>
+
+    <div class="alerta error" th:if="${errorMsg}" role="alert"><span>⚠</span><span th:text="${errorMsg}">Error</span></div>
+    <div class="alerta ok" th:if="${logout}" role="status"><span>✔</span><span>Cerraste sesión correctamente. ¡Buen turno!</span></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="f-fotocheck" th:attr="aria-selected=${modo == 'fotocheck'}">🪪 Fotocheck</button>
+      <button class="tab" role="tab" data-tab="f-password" th:attr="aria-selected=${modo == 'password'}">Usuario y contraseña</button>
+    </div>
+
+    <!-- Ingreso con FOTOCHECK (lector de código de barras o cámara) -->
+    <form id="f-fotocheck" th:classappend="${modo == 'fotocheck'} ? 'active'" th:action="@{/login}" method="post" novalidate autocomplete="off">
+      <input type="hidden" name="metodo" value="FOTOCHECK">
+      <input type="hidden" name="password" value="">
+      <input type="hidden" name="lectura" id="fc-lectura" value="MANUAL">
+      <div class="lector" id="lector">
+        <div class="badge"><span class="barras"></span><span class="laser"></span></div>
+        <p><b>Pasa tu fotocheck por el lector</b><br>o escanéalo con la cámara. El código se lee solo.</p>
+      </div>
+      <div>
+        <label for="fc-code">Código del fotocheck</label>
+        <div class="field"><span class="ico">▥</span><input id="fc-code" name="username" placeholder="TDV-000000" maxlength="20" autofocus spellcheck="false"></div>
+        <div class="err"></div>
+      </div>
+      <button class="btn-sec" type="button" id="btnCamara">📷 Escanear con la cámara</button>
+      <button class="btn" type="submit">Ingresar →</button>
+    </form>
+
+    <!-- Ingreso con USUARIO Y CONTRASEÑA (respaldo) -->
+    <form id="f-password" th:classappend="${modo == 'password'} ? 'active'" th:action="@{/login}" method="post" novalidate>
+      <input type="hidden" name="metodo" value="PASSWORD">
+      <div>
+        <label for="si-user">Usuario o correo</label>
+        <div class="field"><span class="ico">👤</span><input id="si-user" name="username" placeholder="Ingresa tu usuario o correo" autocomplete="username"></div>
+        <div class="err"></div>
+      </div>
+      <div>
+        <label for="si-pass">Contraseña <a href="#" id="forgot">¿Olvidaste?</a></label>
+        <div class="field"><span class="ico">🔒</span><input id="si-pass" name="password" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password"><button type="button" class="eye" aria-label="Mostrar contraseña">👁</button></div>
+        <div class="err"></div>
+      </div>
+      <button class="btn" type="submit">Ingresar →</button>
+    </form>
+
+    <div class="divider">ACCESO SEGURO</div>
+    <p class="pie">Cada ingreso queda registrado en la auditoría de TDV.
+      <th:block th:if="${demo}"><br><a th:href="@{/demo/fotochecks}" target="_blank" rel="noopener">Ver fotochecks de demostración</a></th:block>
+    </p>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script th:src="@{/js/escaner.js}"></script>
+<script>
+/* =========================================================
+   Estado de la vitrina (prenda + reflector)
+   ========================================================= */
+const root = document.documentElement, body = document.body;
+const tag = document.getElementById('tag'), lens = document.getElementById('lens'), swing = document.getElementById('swing');
+const state = { on:false, color:'#ee6a2c', tipo:'polo' };
+
+function hexToRgba(hex, a){ const n = parseInt(hex.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
+function esClaro(hex){ const n = parseInt(hex.slice(1),16); const r=n>>16&255,g=n>>8&255,b=n&255; return (0.299*r+0.587*g+0.114*b) > 150; }
+
+function balancear(){ swing.classList.remove('mover'); void swing.getBBox(); swing.classList.add('mover'); }
+swing.addEventListener('animationend', () => swing.classList.remove('mover'));
+
+function applyColor(hex, nombre){
+  state.color = hex;
+  root.style.setProperty('--lamp', hex);
+  root.style.setProperty('--lamp-soft', hexToRgba(hex,.2));
+  root.style.setProperty('--on-lamp', esClaro(hex) ? '#14110d' : '#ffffff');
+  lens.setAttribute('fill', state.on ? hex : '#3a4659');
+  document.querySelectorAll('.swatch[data-color]').forEach(s => s.setAttribute('aria-pressed', s.dataset.color === hex));
+  document.getElementById('nombreColor').textContent = nombre || 'Color personalizado';
+  localStorage.setItem('tdvColor', JSON.stringify({ hex, nombre: nombre || 'Color personalizado' }));
+}
+
+function applyTipo(tipo){
+  state.tipo = tipo;
+  document.querySelectorAll('.tipo').forEach(g => g.classList.toggle('visible', g.dataset.tipo === tipo));
+  document.querySelectorAll('.tipos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tipo === tipo));
+  localStorage.setItem('tdvPrenda', tipo);
+}
+
+function setLuz(on){
+  state.on = on;
+  root.style.setProperty('--on', on ? 1 : 0);
+  body.classList.toggle('is-on', on);
+  lens.setAttribute('fill', on ? state.color : '#3a4659');
+  tag.setAttribute('aria-checked', on);
+  sonido(on);
+}
+
+/* Sonido (Web Audio): clic del interruptor y roce de tela */
+let audio;
+function sonido(encender){
+  try{
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const t = audio.currentTime;
+    const ruido = (dur, tipo, freq, vol) => {
+      const len = Math.floor(audio.sampleRate*dur), buf = audio.createBuffer(1,len,audio.sampleRate), d = buf.getChannelData(0);
+      for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.sin(Math.PI*i/len);
+      const src = audio.createBufferSource(); src.buffer = buf;
+      const f = audio.createBiquadFilter(); f.type = tipo; f.frequency.value = freq;
+      const g = audio.createGain(); g.gain.value = vol;
+      src.connect(f).connect(g).connect(audio.destination); src.start(t);
+    };
+    ruido(.03,'highpass', encender ? 1800 : 1200, .25);   // clic
+    if (encender) ruido(.35,'lowpass', 900, .12);          // roce de la tela al balancearse
+  }catch(e){}
+}
+
+function jalar(){
+  tag.classList.add('pulled');
+  setTimeout(() => tag.classList.remove('pulled'), 180);
+  setLuz(!state.on); balancear();
+}
+tag.addEventListener('click', jalar);
+tag.addEventListener('keydown', e => { if (e.key===' '||e.key==='Enter'){ e.preventDefault(); jalar(); }});
+document.addEventListener('keydown', e => {
+  if (e.code==='Space' && !/INPUT|BUTTON|TEXTAREA|SELECT/.test(document.activeElement.tagName)){ e.preventDefault(); jalar(); }
+});
+document.querySelector('.stage svg').addEventListener('dblclick', balancear);
+
+document.querySelectorAll('.swatch[data-color]').forEach(s => s.addEventListener('click', () => {
+  applyColor(s.dataset.color, s.dataset.nombre); balancear(); if(!state.on) setLuz(true);
+}));
+document.getElementById('customColor').addEventListener('input', e => { applyColor(e.target.value); if(!state.on) setLuz(true); });
+document.getElementById('customColor').addEventListener('change', balancear);
+document.querySelectorAll('.tipos button').forEach(b => b.addEventListener('click', () => { applyTipo(b.dataset.tipo); balancear(); }));
+
+try{ const c = JSON.parse(localStorage.getItem('tdvColor')); if (c && /^#[0-9a-f]{6}$/i.test(c.hex)) applyColor(c.hex, c.nombre); else applyColor(state.color,'Naranja TDV'); }
+catch(e){ applyColor(state.color,'Naranja TDV'); }
+applyTipo(localStorage.getItem('tdvPrenda') || 'polo');
+
+/* =========================================================
+   Pestañas, validación y lector de fotocheck
+   ========================================================= */
+const textos = {
+  'f-fotocheck':{ t:'Bienvenido', s:'Ingresa con tu fotocheck para ir a tu espacio de trabajo' },
+  'f-password':{ t:'Bienvenido', s:'Si tu fotocheck no lee, ingresa con tu usuario' }
+};
+function activarTab(id){
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id));
+  document.querySelectorAll('form').forEach(f => f.classList.toggle('active', f.id === id));
+  document.getElementById('subtitle').textContent = textos[id].s;
+  const foco = document.querySelector('#' + id + ' input:not([type=hidden])'); if (foco) foco.focus();
+}
+document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => activarTab(tab.dataset.tab)));
+activarTab(document.querySelector('form.active') ? document.querySelector('form.active').id : 'f-fotocheck');
+
+document.querySelectorAll('.eye').forEach(b => b.addEventListener('click', () => {
+  const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password';
+  b.setAttribute('aria-label', i.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña');
+}));
+
+function setErr(input, msg){
+  input.classList.toggle('invalid', !!msg);
+  input.closest('.field').parentElement.querySelector('.err').textContent = msg || '';
+  return !msg;
+}
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2800); }
+
+/* Antes de enviar: se enciende la vitrina y la prenda se balancea */
+function enviar(form){
+  const btn = form.querySelector('.btn'); btn.disabled = true; btn.textContent = 'Verificando…';
+  if (!state.on) setLuz(true); balancear();
+  setTimeout(() => form.submit(), 420);
+}
+
+const fForm = document.getElementById('f-fotocheck'), fCode = document.getElementById('fc-code'), lector = document.getElementById('lector');
+const FORMATO = /^[A-Za-z0-9-]{4,20}$/;
+const $lectura = document.getElementById('fc-lectura');   // CAMARA | LECTOR | MANUAL (se guarda en acceso_app)
+fForm.addEventListener('submit', e => {
+  e.preventDefault();
+  fCode.value = fCode.value.trim().toUpperCase();
+  if (setErr(fCode, !fCode.value ? 'Escanea tu fotocheck o escribe su código'
+                   : FORMATO.test(fCode.value) ? '' : 'El código leído no tiene formato de fotocheck')) enviar(fForm);
+});
+
+/* Lector USB/Bluetooth: escribe muy rápido y termina con Enter.
+   Si el lector no envía Enter, se detecta la ráfaga y se envía solo. */
+let ultimaTecla = 0, rafaga = 0, temporizador;
+fCode.addEventListener('keydown', e => {
+  const ahora = performance.now();
+  rafaga = (ahora - ultimaTecla < 40) ? rafaga + 1 : 0;
+  ultimaTecla = ahora;
+  lector.classList.add('leyendo');
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => {
+    lector.classList.remove('leyendo');
+    if (rafaga >= 5) $lectura.value = 'LECTOR';
+    if (rafaga >= 5 && FORMATO.test(fCode.value.trim())) fForm.requestSubmit();
+  }, 160);
+});
+
+document.getElementById('btnCamara').addEventListener('click', () => {
+  TdvEscaner.abrir(codigo => { fCode.value = codigo.toUpperCase(); $lectura.value = 'CAMARA'; fForm.requestSubmit(); });
+});
+
+const pForm = document.getElementById('f-password');
+pForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const u = document.getElementById('si-user'), p = document.getElementById('si-pass');
+  const ok = [ setErr(u, u.value.trim() ? '' : 'Ingresa tu usuario o correo'),
+               setErr(p, p.value.length >= 6 ? '' : 'La contraseña debe tener al menos 6 caracteres') ].every(Boolean);
+  if (ok) enviar(pForm);
+});
+
+document.getElementById('forgot').addEventListener('click', e => { e.preventDefault(); toast('Acude a Recursos Humanos con tu fotocheck para restablecerla'); });
+
+/* Si hubo error, la vitrina se enciende para que el aviso se vea */
+if (document.querySelector('.alerta')) setTimeout(() => setLuz(true), 250);
+</script>
+</body>
+</html>

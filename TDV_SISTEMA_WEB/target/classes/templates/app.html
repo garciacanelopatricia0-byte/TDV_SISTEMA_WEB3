@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
+<title>TDV Connect · Espacio de trabajo</title>
+<link rel="icon" th:href="@{/img/logo.svg}" type="image/svg+xml">
+<link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<aside class="side" id="side">
+  <div class="logo"><img th:src="@{/img/logo.svg}" alt=""><div><b>TDV <span>CONNECT</span></b><small>Portal corporativo</small></div></div>
+  <p class="sec">ESPACIO DE TRABAJO</p>
+  <nav id="menu">
+    <a href="#inicio"          data-mod="inicio"><i>▦</i>Inicio</a>
+    <a href="#ordenes"         data-mod="ordenes"><i>▤</i>Mis órdenes<em id="badgeOrdenes"></em></a>
+    <a href="#procedimientos"  data-mod="procedimientos"><i>▥</i>Procedimientos</a>
+    <a href="#seguimiento"     data-mod="seguimiento"><i>◎</i>Seguimiento</a>
+    <a href="#incidencias"     data-mod="incidencias"><i>△</i>Incidencias<em id="badgeInc"></em></a>
+    <a href="#asistente"       data-mod="asistente"><i>✦</i>Asistente IA</a>
+  </nav>
+  <div class="yo">
+    <div class="avatar" th:text="${t.iniciales()}">CQ</div>
+    <div><b th:text="${t.nombre}">Operario</b><small th:text="${t.perfil + ' · ' + t.area}">OPERARIO · Área</small>
+      <small class="fc">🪪 <span th:text="${t.codigoFotocheck}">TDV</span></small></div>
+  </div>
+  <form th:action="@{/logout}" method="post"><button class="salir" type="submit">Cerrar sesión ↗</button></form>
+</aside>
+<div class="velo" id="velo"></div>
+
+<main class="main">
+  <header class="top">
+    <button class="hamb" id="hamb" aria-label="Abrir menú">☰</button>
+    <span class="miga">TDV Connect / <b id="miga">Inicio</b></span>
+    <span class="prenda-chip" id="prendaChip" title="Tu color elegido en el acceso"></span>
+    <span class="reloj" id="reloj"></span>
+  </header>
+
+  <!-- ============ INICIO ============ -->
+  <section class="mod" data-mod="inicio">
+    <div class="hero">
+      <div>
+        <h1>Bienvenido, <span th:text="${t.primerNombre()}">Operario</span></h1>
+        <p><span th:text="${t.area}">Área</span> · ingresaste con <b th:text="${t.porFotocheck() ? 'fotocheck (' + #strings.toLowerCase(t.metodo) + ')' : 'usuario y contraseña'}">fotocheck</b>
+          · <span id="consultasHoy"></span></p>
+      </div>
+      <div class="turno" id="turno"></div>
+    </div>
+    <div class="aviso"><b>Tu espacio de trabajo está listo</b><p>Consulta tus órdenes, procedimientos oficiales y reporta incidencias. Todo queda registrado para la trazabilidad de la planta.</p></div>
+    <div class="kpis" id="kpis">
+      <a class="kpi" href="#ordenes"><span>Órdenes en mi área</span><b data-k="ordenes_area">–</b></a>
+      <a class="kpi alerta" href="#ordenes"><span>Órdenes detenidas</span><b data-k="ordenes_detenidas">–</b></a>
+      <a class="kpi" href="#procedimientos"><span>Procedimientos de mi área</span><b data-k="procedimientos_area">–</b></a>
+      <a class="kpi" href="#incidencias"><span>Mis incidencias abiertas</span><b data-k="incidencias_abiertas">–</b></a>
+    </div>
+    <div class="accesos">
+      <a href="#ordenes"><i>▤</i>Mis órdenes<small>Pedidos de tu área y su avance</small></a>
+      <a href="#procedimientos"><i>▥</i>Procedimientos<small>Instructivos vigentes con versión</small></a>
+      <a href="#seguimiento"><i>◎</i>Seguimiento<small>Escanea o escribe un pedido</small></a>
+      <a href="#incidencias"><i>△</i>Incidencias<small>Reporta y te decimos a quién acudir</small></a>
+      <a href="#asistente"><i>✦</i>Asistente IA<small>Pregunta en tus palabras</small></a>
+    </div>
+    <div class="panel">
+      <h3>Mis últimos accesos</h3>
+      <table class="tabla" id="tablaAccesos"><thead><tr><th>Fecha</th><th>Resultado</th><th>Método</th><th>IP</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ============ MIS ÓRDENES ============ -->
+  <section class="mod" data-mod="ordenes">
+    <div class="cab"><h2>Mis órdenes</h2>
+      <div class="filtros" id="filtrosOrdenes">
+        <button data-f="todas" aria-pressed="true">Todas</button>
+        <button data-f="EN_PROCESO" aria-pressed="false">En proceso</button>
+        <button data-f="DETENIDO" aria-pressed="false">Detenidas</button>
+        <input type="search" id="buscaOrden" placeholder="Buscar pedido o prenda…">
+      </div>
+    </div>
+    <div class="ordenes" id="listaOrdenes"></div>
+  </section>
+
+  <!-- ============ PROCEDIMIENTOS ============ -->
+  <section class="mod" data-mod="procedimientos">
+    <div class="cab"><h2>Procedimientos</h2>
+      <div class="filtros"><label class="chk"><input type="checkbox" id="soloArea" checked> Solo mi área</label>
+        <input type="search" id="buscaProc" placeholder="Buscar: tono, remalladora, candado…"></div>
+    </div>
+    <div id="listaProc" class="acordeon"></div>
+  </section>
+
+  <!-- ============ SEGUIMIENTO ============ -->
+  <section class="mod" data-mod="seguimiento">
+    <div class="cab"><h2>Seguimiento de pedido</h2></div>
+    <form class="buscador" id="formSeg">
+      <input id="codSeg" placeholder="PED-2026-0101" maxlength="20" autocomplete="off" spellcheck="false">
+      <button type="button" class="btn-sec" id="camSeg">📷 Escanear</button>
+      <button class="btn">Consultar</button>
+    </form>
+    <div class="chips" id="chipsSeg"></div>
+    <div id="resSeg"></div>
+  </section>
+
+  <!-- ============ INCIDENCIAS ============ -->
+  <section class="mod" data-mod="incidencias">
+    <div class="cab"><h2>Incidencias</h2></div>
+    <div class="dos">
+      <form class="panel" id="formInc" novalidate>
+        <h3>Reportar incidencia</h3>
+        <label>Tipo de incidencia</label>
+        <div class="tiposInc" id="tiposInc"></div>
+        <label for="pedInc">Pedido relacionado (opcional)</label>
+        <input id="pedInc" list="dlPedidos" placeholder="PED-2026-0101" maxlength="20">
+        <datalist id="dlPedidos"></datalist>
+        <label for="descInc">¿Qué pasó? <small id="cuentaInc">0/500</small></label>
+        <textarea id="descInc" rows="4" maxlength="500" placeholder="Describe lo que observaste (mínimo 10 caracteres)"></textarea>
+        <p class="err" id="errInc"></p>
+        <button class="btn">Reportar →</button>
+        <div id="resInc"></div>
+      </form>
+      <div class="panel">
+        <h3>Mis reportes</h3>
+        <div id="listaInc" class="lista"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ASISTENTE ============ -->
+  <section class="mod" data-mod="asistente">
+    <div class="cab"><h2>Asistente IA</h2><span class="nota">Responde solo con procedimientos oficiales vigentes. Si no hay sustento, te deriva al responsable.</span></div>
+    <div class="chat">
+      <div class="mensajes" id="mensajes">
+        <div class="msg bot">Hola <b th:text="${t.primerNombre()}">operario</b>, pregúntame cómo hacer una tarea o escribe un código de pedido (ej. PED-2026-0101).</div>
+      </div>
+      <div class="sugerencias" id="sugerencias">
+        <button>¿Cómo calibro la remalladora?</button>
+        <button>El tono no coincide con el estándar</button>
+        <button>Bloqueo de energía antes de mantenimiento</button>
+        <button>PED-2026-0101</button>
+      </div>
+      <form class="entrada" id="formChat">
+        <input id="pregunta" placeholder="Escribe tu pregunta…" maxlength="500" autocomplete="off">
+        <button class="btn" aria-label="Enviar">➤</button>
+      </form>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script th:inline="javascript">
+  window.TDV = { perfil: /*[[${t.perfil}]]*/ 'OPERARIO', area: /*[[${t.area}]]*/ '' };
+</script>
+<script th:src="@{/js/escaner.js}"></script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

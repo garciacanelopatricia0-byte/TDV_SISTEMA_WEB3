@@ -1,0 +1,20 @@
+-------------------------------------------------------------------------------
+Test set: pe.trimeeger.tdv.LoginYApiTests
+-------------------------------------------------------------------------------
+Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.211 s -- in pe.trimeeger.tdv.LoginYApiTests
+"sinSesion"
+"barras"
+"logout"
+"formatoInvalido"
+"sinAuditoriaNoHayAcceso"
+"pantallaLogin"
+"apiOrdenes"
+"password"
+"fotocheckInvalido"
+"fotocheckValido"
+"sinCorreo"
+"incidencia"
+"inactivoYBloqueado"
+"fotocheckNoSirveComoUsuario"
+"sinCsrf"
+"seguimientoInvalido"
